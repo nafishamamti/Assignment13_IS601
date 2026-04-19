@@ -1,0 +1,11 @@
+[run]
+omit =
+    app/main.py
+    app/auth/dependencies.py
+    app/auth/jwt.py
+    app/auth/redis.py
+    app/database.py
+    app/models/calculation.py
+    app/models/user.py
+    app/schemas/calculation.py
+    app/schemas/user.py

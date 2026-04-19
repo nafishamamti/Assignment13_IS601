@@ -2,27 +2,48 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Calculations App{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header>
-        <h1>Calculations App</h1>
-        <nav>
-            <a href="{{ url_for('read_index') }}">Home</a>
-            <a href="{{ url_for('login_page') }}">Login</a>
-            <a href="{{ url_for('register_page') }}">Register</a>
-        </nav>
+    <div class="page-glow page-glow-one" aria-hidden="true"></div>
+    <div class="page-glow page-glow-two" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <div class="shell header-inner">
+            <h1 class="brand">Calculations App</h1>
+            <nav class="top-nav" aria-label="Main navigation">
+                <a href="{{ url_for('read_index') }}">Home</a>
+                <a href="{{ url_for('login_page') }}">Login</a>
+                <a href="{{ url_for('register_page') }}">Register</a>
+            </nav>
+        </div>
     </header>
 
-    <main>
+    <main class="shell site-main">
         {% block content %}{% endblock %}
     </main>
 
-    <footer>
-        <p>&copy; 2025 Calculations App. All rights reserved.</p>
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <p>&copy; <span id="currentYear">2026</span> Calculations App</p>
+            <p class="muted">FastAPI powered math workspace</p>
+        </div>
     </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var yearNode = document.getElementById('currentYear');
+        if (yearNode) {
+            yearNode.textContent = new Date().getFullYear();
+        }
+    });
+    </script>
 
     <script src="{{ url_for('static', path='js/script.js') }}"></script>
 </body>

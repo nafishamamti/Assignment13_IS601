@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from uuid import UUID
 from typing import List
+import time
 
 from fastapi import Body, FastAPI, Depends, HTTPException, status, Request, Form
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -10,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 import uvicorn
 
@@ -20,14 +22,27 @@ from app.schemas.calculation import CalculationBase, CalculationResponse, Calcul
 from app.schemas.token import TokenResponse
 from app.schemas.user import UserCreate, UserResponse, UserLogin
 from app.database import Base, get_db, engine
+from app.database_init import init_db
+
+
+def ensure_db_ready(max_retries: int = 10, delay_seconds: float = 1.0) -> bool:
+    """Attempt DB initialization with retries to handle startup race conditions."""
+    for _ in range(max_retries):
+        try:
+            init_db()
+            return True
+        except SQLAlchemyError:
+            time.sleep(delay_seconds)
+    return False
 
 
 # Create tables on startup
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Creating tables...")
-    Base.metadata.create_all(bind=engine)
-    print("Tables created successfully!")
+    print("Initializing database...")
+    if not ensure_db_ready(max_retries=15, delay_seconds=1.0):
+        raise RuntimeError("Database initialization failed after retries.")
+    print("Database initialized successfully!")
     yield
 
 app = FastAPI(
@@ -90,6 +105,24 @@ def register(user_create: UserCreate, db: Session = Depends(get_db)):
     except ValueError as e:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except SQLAlchemyError:
+        db.rollback()
+        if ensure_db_ready(max_retries=3, delay_seconds=0.5):
+            try:
+                user = User.register(db, user_data)
+                db.commit()
+                db.refresh(user)
+                return user
+            except ValueError as e:
+                db.rollback()
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+            except SQLAlchemyError:
+                db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is not ready. Please try again in a few seconds."
+        )
 
 # ------------------------------------------------------------------------------
 # User Login Endpoints

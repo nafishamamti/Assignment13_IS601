@@ -3,6 +3,28 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-<h2>Welcome to the Calculations App</h2>
-<p>Please login or register to start using the application.</p>
+<section class="hero">
+	<p class="eyebrow">Interactive Math Workspace</p>
+	<h2>Run calculations, manage history, and stay in flow.</h2>
+	<p class="hero-copy">Create an account to save every operation, revisit results instantly, and manage your work from one polished dashboard.</p>
+	<div class="hero-actions">
+		<a class="btn btn-primary" href="{{ url_for('register_page') }}">Create Account</a>
+		<a class="btn btn-ghost" href="{{ url_for('login_page') }}">Sign In</a>
+	</div>
+</section>
+
+<section class="feature-grid" aria-label="Application highlights">
+	<article class="feature-card">
+		<h3>Clean Workflow</h3>
+		<p>Choose operation type, enter numbers once, and get structured results immediately.</p>
+	</article>
+	<article class="feature-card">
+		<h3>Persistent History</h3>
+		<p>Every successful calculation is stored and displayed in an organized timeline table.</p>
+	</article>
+	<article class="feature-card">
+		<h3>Secure Auth</h3>
+		<p>Register and login with token-backed sessions designed for API-first applications.</p>
+	</article>
+</section>
 {% endblock %}

@@ -3,67 +3,51 @@
 {% block title %}Login{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-100 py-6 flex flex-col justify-center sm:py-12">
-  <div class="relative py-3 sm:max-w-xl sm:mx-auto">
-    <div class="relative px-4 py-10 bg-white shadow-lg sm:rounded-3xl sm:p-20">
-      <div class="max-w-md mx-auto">
-        <div class="divide-y divide-gray-200">
-          <div class="py-8 text-base leading-6 space-y-4 text-gray-700 sm:text-lg sm:leading-7">
-            <h2 class="text-3xl font-bold mb-8 text-center text-gray-800">Welcome Back</h2>
-            
-            <!-- Alert for errors -->
-            <div id="errorAlert" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
-              <span id="errorMessage" class="block sm:inline"></span>
-            </div>
+<section class="auth-wrap">
+    <div class="auth-card reveal-up">
+        <p class="eyebrow">Secure Access</p>
+        <h2>Welcome Back</h2>
+        <p class="auth-subtitle">Sign in to continue your calculation history.</p>
 
-            <!-- Alert for success -->
-            <div id="successAlert" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
-              <span id="successMessage" class="block sm:inline"></span>
-            </div>
-
-            <form id="loginForm" class="space-y-6" onsubmit="return false;">
-              <div>
-                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
-                <input type="text" id="username" name="username" required
-                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-              </div>
-
-              <div>
-                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
-                <input type="password" id="password" name="password" required
-                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-              </div>
-
-              <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                  <input id="remember" name="remember" type="checkbox" 
-                         class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
-                  <label for="remember" class="ml-2 block text-sm text-gray-900">Remember me</label>
-                </div>
-
-                <div class="text-sm">
-                  <a href="#" class="font-medium text-indigo-600 hover:text-indigo-500">Forgot password?</a>
-                </div>
-              </div>
-
-              <div>
-                <button type="submit" 
-                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                  Sign in
-                </button>
-              </div>
-            </form>
-
-            <p class="mt-4 text-sm text-gray-600 text-center">
-              Don't have an account? 
-              <a href="/register" class="font-medium text-indigo-600 hover:text-indigo-500">Register now</a>
-            </p>
-          </div>
+        <div id="errorAlert" class="hidden alert alert-error" role="alert">
+            <span id="errorMessage"></span>
         </div>
-      </div>
+
+        <div id="successAlert" class="hidden alert alert-success" role="alert">
+            <span id="successMessage"></span>
+        </div>
+
+        <form id="loginForm" class="form-stack" onsubmit="return false;" novalidate>
+            <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-with-action">
+                    <input type="password" id="password" name="password" required>
+                    <button type="button" id="togglePassword" class="btn btn-ghost btn-sm" aria-label="Show password">Show</button>
+                </div>
+            </div>
+
+            <div class="row-between compact">
+                <label class="checkbox-wrap" for="remember">
+                    <input id="remember" name="remember" type="checkbox">
+                    <span>Remember me</span>
+                </label>
+                <a href="#" class="link">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <p class="form-footnote">
+            Do not have an account yet?
+            <a href="/register" class="link">Register now</a>
+        </p>
     </div>
-  </div>
-</div>
+</section>
 
 <script>
 // Wait for DOM to be fully loaded
@@ -74,12 +58,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const errorMessage = document.getElementById('errorMessage');
     const successAlert = document.getElementById('successAlert');
     const successMessage = document.getElementById('successMessage');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
 
     // Verify elements exist
-    if (!form || !errorAlert || !errorMessage || !successAlert || !successMessage) {
+    if (!form || !errorAlert || !errorMessage || !successAlert || !successMessage || !togglePasswordBtn || !passwordInput) {
         console.error('Required elements not found');
         return;
     }
+
+    togglePasswordBtn.addEventListener('click', function () {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
+        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
 
     function showError(message) {
         errorMessage.textContent = message;
@@ -91,6 +84,27 @@ document.addEventListener('DOMContentLoaded', function() {
         successMessage.textContent = message;
         successAlert.classList.remove('hidden');
         errorAlert.classList.add('hidden');
+    }
+
+    function extractApiErrorMessage(payload) {
+        if (!payload) {
+            return 'Login failed';
+        }
+
+        if (typeof payload.detail === 'string') {
+            return payload.detail;
+        }
+
+        if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+            const first = payload.detail[0];
+            const field = Array.isArray(first.loc) && first.loc.length > 0
+                ? first.loc[first.loc.length - 1]
+                : 'field';
+            const message = first.msg || 'Invalid value';
+            return `${String(field)}: ${message}`;
+        }
+
+        return 'Login failed';
     }
 
     function storeTokens(tokenData) {
@@ -133,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.detail || 'Login failed');
+                throw new Error(extractApiErrorMessage(data));
             }
 
             // Store tokens and user data
@@ -156,7 +170,8 @@ document.addEventListener('DOMContentLoaded', function() {
             }, 1000);
 
         } catch (error) {
-            showError(error.message || 'Invalid username or password');
+            const message = (error && error.message) ? error.message : 'Invalid username or password';
+            showError(message === 'Failed to fetch' ? 'Could not reach server. Open the app through its local URL (e.g. http://localhost:8000).' : message);
         }
     });
 
